@@ -1,33 +1,36 @@
-# Pricing mismatch (for James to decide)
+# Pricing mismatch
 
-No amounts were changed on this branch. This lists every place a price is defined or shown,
-so one set of numbers can be chosen and applied everywhere. Line numbers are as of branch
-`staging/site-fixes-2026-10-29`.
+The owner set one annual price: 95.90 a year for AUD and for CAD (they match).
+Landing display, JSON-LD, and new Stripe checkouts use that amount (9590 cents).
+The paywall already showed A$95.90. USD annual stays 69 / 6900 cents. Monthly prices
+are unchanged. Existing Stripe subscriptions are not modified.
+
+The extra-book mismatch below is still open. Line numbers drift; search the file.
 
 ## Summary of the conflict
 
 | Item | Landing page (talepopstories.com) | Web paywall (PaywallModal) | Stripe checkout (what is charged on web) |
 |---|---|---|---|
 | Monthly | $9.99 / month | A$9.99 / month | 999 cents (9.99) |
-| Annual | $99 / year (saves $20.88) | A$95.90 / year, shown as A$7.99 / month, "save 20%" | 9900 cents (99.00) |
+| Annual | $95.90 / year (saves $23.98) for AUD and CAD; USD stays $69 | A$95.90 / year, shown as A$7.99 / month, "save 20%" (hard-coded, every country) | 9590 cents for AUD and CAD; USD stays 6900 |
 | Extra book (subscriber) | 50¢ | A$0.99 | 50 cents |
 | Extra book (not subscribed) | 99¢ (FAQ only) | A$0.99 / 99¢ | 99 cents |
 | Extra child | $3.99 / month | not shown | 399 cents (3.99) |
 | Currency label | plain "$" on the cards (now "A$" for AUD, see below), footer says "Prices shown in AUD" | "A$" | currency picked from visitor country (AUD default, USD for US, CAD for CA) |
 
-So the web paywall's annual price (A$95.90) and subscriber extra-book price (A$0.99) do not
-match either the landing page or what Stripe actually charges (A$99.00 and 50c).
+The annual amount now matches on the landing page, the paywall, and new AUD/CAD checkouts.
+The subscriber extra-book price still does not: the paywall shows A$0.99 and checkout charges 50c.
 The native iOS/Android in-app prices come from App Store Connect / Google Play via RevenueCat
 (`lib/iap.ts`), not from this repo, so they could not be checked here.
 
 ## Where each price lives
 
 ### Single source (landing + Stripe)
-- `lib/pricing.ts:45` AUD display: symbol `A$` (was `$`), monthly `9.99`, annual `99`, extraChild `3.99`, monthlyPerStory `33¢`, annualPerStory `24¢`, annualSaving `20.88`
-- `lib/pricing.ts:46` CAD display: symbol `$`, monthly `9.99`, annual `99`, extraChild `3.99`, `33¢`, `24¢`, saving `20.88`
+- `lib/pricing.ts` AUD display: symbol `$`, monthly `9.99`, annual `95.90`, extraChild `3.99`, monthlyPerStory `33¢`, annualPerStory `24¢`, annualSaving `23.98`
+- `lib/pricing.ts` CAD display: symbol `$`, monthly `9.99`, annual `95.90`, extraChild `3.99`, `33¢`, `24¢`, saving `23.98`
 - `lib/pricing.ts:47` USD display: symbol `$`, monthly `6.99`, annual `69`, extraChild `3.99`, `23¢`, `19¢`, saving `14.88`
-- `lib/pricing.ts:52` AUD Stripe amounts (cents): monthly `999`, annual `9900`, extraChild `399`
-- `lib/pricing.ts:53` CAD Stripe amounts: `999`, `9900`, `399`
+- `lib/pricing.ts` AUD Stripe amounts (cents): monthly `999`, annual `9590`, extraChild `399`
+- `lib/pricing.ts` CAD Stripe amounts: `999`, `9590`, `399`
 - `lib/pricing.ts:54` USD Stripe amounts: `699`, `6900`, `399`
 - `app/api/geo/route.ts` returns `DISPLAY[currency]` to the landing page by visitor country
 
