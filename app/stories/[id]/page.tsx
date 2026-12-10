@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { verifyParent } from '@/lib/parentalGate';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ArrowLeft, Heart, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -53,7 +54,7 @@ const bookStyles = `
   }
   .page-flip {
     position: absolute; inset: 0; z-index: 6; pointer-events: none;
-    background: #FFFEF9; overflow: hidden;
+    background: #F4EDDD; overflow: hidden;
     border-radius: 4px 12px 12px 4px;
     box-shadow: 0 0 34px rgba(0,0,0,0.30);
     backface-visibility: hidden;
@@ -73,12 +74,20 @@ const bookStyles = `
   .paint-dot-3 { animation: paintDot 1.4s ease infinite 0.4s; }
 
   .book-page {
-    background: #FFFEF9;
+    background-color: #F4EDDD;
+    background-image:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='0.05'/%3E%3C/svg%3E"),
+      linear-gradient(175deg, #F8F2E4 0%, #EFE6D0 100%);
     box-shadow:
-      0 2px 4px rgba(0,0,0,0.08),
-      0 8px 24px rgba(0,0,0,0.12),
-      inset 0 0 0 1px rgba(0,0,0,0.04);
-    border-radius: 4px 12px 12px 4px;
+      0 5px 0 -1px #EFE7D2, 0 7px 3px -2px rgba(0,0,0,0.06),
+      0 10px 0 -2px #E9DFC8, 0 12px 3px -3px rgba(0,0,0,0.06),
+      0 15px 0 -4px #E3D9C0, 0 17px 4px -4px rgba(0,0,0,0.07),
+      0 -5px 0 -1px #EFE7D2,
+      0 -10px 0 -2px #E9DFC8,
+      0 -15px 0 -4px #E3D9C0,
+      0 24px 46px rgba(0,0,0,0.36),
+      inset 0 0 0 1px rgba(0,0,0,0.05);
+    border-radius: 6px 12px 12px 6px;
     position: relative;
     overflow: hidden;
   }
@@ -112,6 +121,11 @@ const bookStyles = `
     letter-spacing: 0.01em;
   }
   .story-text p { margin-bottom: 1.2em; }
+  .story-text p:first-of-type::first-letter {
+    font-size: 3.1em; line-height: 0.72; float: left;
+    font-family: 'Lora', Georgia, serif; font-weight: 700;
+    color: #D87E34; padding: 6px 10px 0 0;
+  }
 
   .page-border {
     position: absolute;
@@ -129,6 +143,11 @@ const bookStyles = `
   }
   .illus-wrap img {
     width: 100%; height: 100%; object-fit: contain; display: block;
+  }
+  .illus-wrap::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0;
+    height: 13%; pointer-events: none; z-index: 2;
+    background: linear-gradient(to bottom, rgba(244,237,221,0), #F4EDDD);
   }
   .corner-ornament {
     position: absolute;
@@ -352,16 +371,6 @@ function CornerOrnaments() {
   );
 }
 
-function DecorativeRule() {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-      <div style={{ flex: 1, height: '1px', background: 'linear-gradient(to right, rgba(116,21,21,0.15), transparent)' }} />
-      <span style={{ fontSize: '0.7rem', color: 'rgba(116,21,21,0.4)' }}>✦</span>
-      <div style={{ flex: 1, height: '1px', background: 'linear-gradient(to left, rgba(116,21,21,0.15), transparent)' }} />
-    </div>
-  );
-}
-
 export default function StoryPage() {
   const { id } = useParams<{ id: string }>();
   const [story, setStory] = useState<Story | null>(null);
@@ -506,6 +515,7 @@ export default function StoryPage() {
 
   // Buy the next chapter for 99c, returning to this page to auto-start it
   const buyNextChapter = async () => {
+    if (!(await verifyParent())) return;
     try {
       const res = await fetch('/api/stripe/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan: 'extra_book', continue_story_id: id, locale: typeof navigator !== 'undefined' ? navigator.language : 'en-AU' }) });
       const data = await res.json();
@@ -593,9 +603,9 @@ export default function StoryPage() {
 
   if (!story) {
     return (
-      <div style={{ minHeight: '100vh', backgroundColor: '#FAF7F0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '16px' }}>
-        <p style={{ color: '#6B5E4E' }}>Story not found.</p>
-        <Link href="/dashboard" className="btn-brand">Back to dashboard</Link>
+      <div style={{ minHeight: '100vh', background: 'linear-gradient(160deg, #2C1810 0%, #1a0f08 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '16px', padding: '0 24px', textAlign: 'center' }}>
+        <p style={{ color: '#E7DCCB' }}>Story not found.</p>
+        <Link href="/dashboard" style={{ background: 'linear-gradient(180deg,#FFDCA8,#E8913A)', color: '#3A1B06', fontWeight: 700, padding: '0.75rem 1.75rem', borderRadius: '999px', textDecoration: 'none' }}>Back to dashboard</Link>
       </div>
     );
   }
@@ -613,9 +623,9 @@ export default function StoryPage() {
   const page = pages[currentPage] ?? pages[0];
   if (!page) {
     return (
-      <div style={{ minHeight: '100vh', backgroundColor: '#FAF7F0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '16px' }}>
-        <p style={{ color: '#6B5E4E' }}>This story is still being written. Please check back in a moment.</p>
-        <a href="/dashboard" style={{ color: '#741515', textDecoration: 'underline', fontSize: '0.9rem' }}>Back to dashboard</a>
+      <div style={{ minHeight: '100vh', background: 'linear-gradient(160deg, #2C1810 0%, #1a0f08 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '16px', padding: '0 24px', textAlign: 'center' }}>
+        <p style={{ color: '#E7DCCB' }}>This story is still being written. Please check back in a moment.</p>
+        <a href="/dashboard" style={{ color: '#FFB765', textDecoration: 'underline', fontSize: '0.9rem' }}>Back to dashboard</a>
       </div>
     );
   }
@@ -656,11 +666,17 @@ export default function StoryPage() {
   // ---- Text content element ----
   const textContentEl = (
     <div className="book-text-inner" style={{ position: 'relative' }}>
-      <DecorativeRule />
       {currentPage === 0 && (
-        <h2 style={{ fontFamily: 'Lora, Georgia, serif', fontSize: '1.45rem', color: '#2C1A0E', marginBottom: '18px', lineHeight: 1.3, fontWeight: 600 }}>
+        <>
+        <h2 style={{ fontFamily: 'Fredoka, cursive', fontSize: '1.5rem', color: '#2C1A0E', marginBottom: '10px', lineHeight: 1.25, fontWeight: 600 }}>
           {story.title}
         </h2>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: '0 0 18px' }}>
+          <div style={{ flex: 1, height: '2px', background: 'linear-gradient(to right, rgba(208,170,96,0), #D0AA60)' }} />
+          <span style={{ color: '#D0AA60', fontSize: '0.8rem' }}>✦</span>
+          <div style={{ flex: 1, height: '2px', background: 'linear-gradient(to left, rgba(208,170,96,0), #D0AA60)' }} />
+        </div>
+        </>
       )}
       <div className="story-text">
         {paragraphs.map((para, i) => <p key={i}>{para}</p>)}
@@ -686,7 +702,7 @@ export default function StoryPage() {
           <div style={ctaBox}>
             <div style={ctaTitle}>The next chapter unlocks at midnight</div>
             <p style={ctaText}>Come back tomorrow for the next free chapter — or unlock it right now.</p>
-            <button onClick={buyNextChapter} className="btn-brand">Unlock the next chapter now — 99¢</button>
+            <button onClick={buyNextChapter} className="btn-brand">Unlock the next chapter now for 99¢</button>
           </div>
         ) : (
           <div style={ctaBox}>
@@ -694,7 +710,7 @@ export default function StoryPage() {
             <p style={ctaText}>Subscribe for unlimited stories, or unlock just the next chapter now.</p>
             <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
               <button onClick={() => router.push('/dashboard')} className="btn-brand">Subscribe</button>
-              <button onClick={buyNextChapter} style={ctaSecondaryBtn}>Next chapter — 99¢</button>
+              <button onClick={buyNextChapter} style={ctaSecondaryBtn}>Next chapter 99¢</button>
             </div>
           </div>
         )
@@ -785,6 +801,10 @@ export default function StoryPage() {
       {/* Screen layout */}
       <div className="no-print" style={{ minHeight: '100vh', background: 'linear-gradient(160deg, #2C1810 0%, #1a0f08 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '0 0 100px' }}>
 
+        {page.image_url && (
+          <div aria-hidden="true" style={{ position: 'fixed', inset: 0, zIndex: 0, backgroundImage: `url(${page.image_url})`, backgroundSize: 'cover', backgroundPosition: 'center', filter: 'blur(64px) brightness(0.42) saturate(1.15)', transform: 'scale(1.25)', transition: 'background-image 0.4s ease' }} />
+        )}
+
         {/* Top Bar */}
         <div style={{
           width: '100%',
@@ -819,7 +839,7 @@ export default function StoryPage() {
         {/* Book */}
         <div
           className="book-page book-page-wide"
-          style={{ width: '100%', maxWidth: '640px', margin: '24px 16px 0', flex: 1, touchAction: 'pan-y' }}
+          style={{ width: '100%', maxWidth: '640px', margin: '24px 16px 0', flex: 1, touchAction: 'pan-y', position: 'relative', zIndex: 1 }}
           onTouchStart={onBookTouchStart}
           onTouchEnd={onBookTouchEnd}
         >
